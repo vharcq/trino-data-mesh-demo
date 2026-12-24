@@ -1,0 +1,43 @@
+version: 2
+
+
+models:
+  - name: iv_catalog
+    description: "Music catalogue: one row per track, with its album, artist and record label, its selling price and its purchase cost. Published by the Music data product."
+    config:
+      meta:
+        ai_context:
+          grain: "One row per track. Count albums, artists or labels with COUNT(DISTINCT ...)."
+          business_rules: "Margin per unit = unit_price - cost_price. The label is the label of the artist, not of the album or of the track."
+          caveats: "A NULL cost_price means that the cost is masked for the current user by a security policy, not that it is zero: never replace it with 0. This view lists what can be sold, not what was sold: a track that is here may have no sale."
+          prefer_instead: "For sales, quantities or revenue per track, use lake.chinook_analytics.iv_sales."
+    columns:
+      - name: track_id
+        data_type: integer
+        description: "Track identifier. Unique."
+        data_tests: [unique, not_null]
+      - name: track_title
+        data_type: varchar
+        description: "Title of the track."
+      - name: album_title
+        data_type: varchar
+        description: "Title of the album the track belongs to."
+      - name: artist_name
+        data_type: varchar
+        description: "Name of the artist of the album."
+      - name: label_id
+        data_type: integer
+        description: "Identifier of the record label that publishes the artist."
+        config:
+          tags: [scope_label]
+      - name: label_name
+        data_type: varchar
+        description: "Name of the record label, for example Blue Note or Motown."
+      - name: unit_price
+        data_type: decimal(10,2)
+        description: "Selling price of one unit of the track, in euros."
+      - name: cost_price
+        data_type: decimal(10,2)
+        description: "Purchase cost of one unit of the track, in euros. Confidential."
+        config:
+          tags: [class_cost]

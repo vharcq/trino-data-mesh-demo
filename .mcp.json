@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "trino": {
+      "type": "http",
+      "url": "https://localhost:8440/mcp",
+      "oauth": { "clientId": "mcp-host", "callbackPort": 8765 }
+    }
+  }
+}

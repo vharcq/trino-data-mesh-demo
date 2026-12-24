@@ -1,0 +1,58 @@
+# The governance register: tags, roles, users, policies. Nothing here names a table or a column:
+# a data product attaches the tags to ITS columns in dbt/models/, and generate_rules.py turns
+# both into the access rules of Trino.
+
+tags:
+  class_cost:          "Purchase cost, and what gives it away (margin). Confidential."
+  class_pii:           "Personal data (GDPR)."
+  class_confidential:  "Whole view: transactional detail, restricted."
+  class_all_customers: "Whole view: figures over all customers."
+  scope_label:         "Key: the labels a buyer manages."
+  scope_customer:      "Key: the customers of a sales rep."
+
+# What a role may read. A policy can only take away from this, never add to it.
+roles:
+  buyer:            {schemas: [chinook_music, chinook_analytics]}
+  sales_rep:        {schemas: [chinook_music, chinook_sales, chinook_analytics]}
+  analyst:          {schemas: [chinook_music, chinook_sales, chinook_analytics]}
+  customer_support: {schemas: [chinook_music, chinook_sales, chinook_analytics]}
+
+# In real life: the groups of the directory. Here they also become the Keycloak accounts.
+users:
+  buyer_blue:    [buyer]
+  buyer_red:     [buyer]
+  rep_alice:     [sales_rep]
+  rep_ben:       [sales_rep]
+  analyst_bob:   [analyst]
+  support_sarah: [customer_support]
+  lead_dana:     [analyst, customer_support]   # two roles: their policies add up (AND)
+
+# audience: `roles` = applies to whoever has one of them; `except` = to everyone else.
+# {scope_x} is replaced by the column of the view that carries the tag scope_x.
+policies:
+  cost_default_deny:
+    description: "Cost masked for everyone but the buyers (a new role is covered at once)."
+    except: [buyer]
+    mask: class_cost
+  buyer_cost_mask:
+    description: "A buyer sees the cost of their own labels only."
+    roles: [buyer]
+    mask: class_cost
+    clear_when: "{scope_label} IN (SELECT label_id FROM source.security.buyer_label WHERE username = current_user)"
+  salesrep_own_customers:
+    description: "A sales rep sees the rows of their own customers only."
+    roles: [sales_rep]
+    filter_on: scope_customer
+    keep_when: "{scope_customer} IN (SELECT customer_id FROM source.security.salesrep_customer WHERE username = current_user)"
+  mask_pii:
+    description: "Personal data masked for everyone but customer support."
+    except: [customer_support]
+    mask: class_pii
+  deny_confidential_analyst:
+    description: "The transactional detail is refused to the analysts."
+    roles: [analyst]
+    deny: class_confidential
+  deny_totals_salesrep:
+    description: "Totals over all customers are refused to the sales reps."
+    roles: [sales_rep]
+    deny: class_all_customers

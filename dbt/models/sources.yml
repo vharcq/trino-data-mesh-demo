@@ -1,0 +1,4 @@
+version: 2
+sources:
+  - {name: music, database: source, schema: music, tables: [{name: track}, {name: album}, {name: artist}, {name: label}]}
+  - {name: sales, database: source, schema: sales, tables: [{name: invoice}, {name: invoice_line}, {name: customer}]}

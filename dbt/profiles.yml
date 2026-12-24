@@ -1,0 +1,16 @@
+# No secret here: demo.sh gets a token for the account `dbt` from Keycloak.
+trino:
+  target: local
+  outputs:
+    local:
+      type: trino
+      method: jwt
+      user: dbt
+      jwt_token: "{{ env_var('DBT_TRINO_TOKEN') }}"
+      host: localhost
+      port: 8443
+      http_scheme: https
+      cert: "{{ env_var('MESH_CA') }}"
+      database: lake
+      schema: default
+      threads: 4

@@ -1,0 +1,87 @@
+version: 2
+
+
+models:
+  - name: iv_sales
+    description: "Sales detail across products: one row per invoice line, with the customer (Sales data product) and the track, label, price and cost (Music data product). Published by the Analytics data product."
+    config:
+      tags: [class_confidential]
+      meta:
+        ai_context:
+          grain: "One row per invoice line, so an invoice has several rows. Count invoices with COUNT(DISTINCT invoice_id)."
+          business_rules: "Revenue = quantity * unit_price. Margin = quantity * (unit_price - cost_price)."
+          caveats: "A NULL cost_price means that the cost is masked for the current user by a security policy, not that it is zero. Never replace it with 0: exclude those rows from a margin and say so."
+          prefer_instead: "For units sold, revenue or margin per record label over all customers, use agg_sales_by_label. It is refused to the sales representatives, who only see their own customers: for them, aggregate iv_sales."
+    columns:
+      - name: invoice_id
+        data_type: integer
+        description: "Invoice identifier."
+        data_tests: [not_null]
+      - name: customer_id
+        data_type: integer
+        description: "Identifier of the customer who was invoiced."
+        config:
+          tags: [scope_customer]
+      - name: customer_name
+        data_type: varchar
+        description: "Full name of the customer."
+      - name: track_title
+        data_type: varchar
+        description: "Title of the track sold."
+      - name: label_id
+        data_type: integer
+        description: "Identifier of the record label of the track."
+        config:
+          tags: [scope_label]
+      - name: label_name
+        data_type: varchar
+        description: "Name of the record label of the track."
+      - name: unit_price
+        data_type: decimal(10,2)
+        description: "Selling price of one unit of the track, in euros."
+      - name: cost_price
+        data_type: decimal(10,2)
+        description: "Purchase cost of one unit of the track, in euros. Confidential."
+        config:
+          tags: [class_cost]
+      - name: quantity
+        data_type: integer
+        description: "Number of units sold on the invoice line."
+        data_tests: [not_null]
+
+  - name: agg_sales_by_label
+    description: "Sales summary per record label: units sold, revenue and margin. Stored as a table, rebuilt by dbt. Published by the Analytics data product."
+    config:
+      # Totals over all customers: a sales rep, who only sees their own, is refused.
+      tags: [class_all_customers]
+      meta:
+        ai_context:
+          grain: "One row per record label with at least one sale. A label without any sale is not in the view."
+          business_rules: "revenue = sum of quantity * unit_price. margin = sum of quantity * (unit_price - cost_price). Margin rate = margin / revenue: for several labels, divide the sums, never average the rates."
+          caveats: "A NULL margin means that it is masked for the current user by a security policy, not that it is zero: never replace it with 0. The figures come from a table, loaded at the last deployment: recent sales may be missing. They cover all customers. The view has no detail per customer, invoice or track."
+          prefer_instead: "For a detail per customer, invoice or track, use iv_sales."
+    columns:
+      - name: label_id
+        data_type: integer
+        description: "Identifier of the record label. Unique."
+        config:
+          tags: [scope_label]
+        data_tests: [unique, not_null]
+      - name: label_name
+        data_type: varchar
+        description: "Name of the record label. Unique."
+        data_tests: [unique, not_null]
+      - name: units_sold
+        data_type: bigint
+        description: "Total number of units sold for the label."
+      - name: revenue
+        data_type: decimal(38,2)
+        description: "Total revenue for the label, in euros: sum of quantity x unit price."
+        data_tests: [not_null]
+      - name: margin
+        data_type: decimal(38,2)
+        description: "Total margin for the label, in euros: revenue minus purchase cost. Confidential."
+        config:
+          # revenue - margin = cost: the margin is as confidential as the cost itself.
+          # The masking of iv_sales.cost_price does not reach this calculated column.
+          tags: [class_cost]

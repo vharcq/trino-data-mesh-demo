@@ -1,0 +1,14 @@
+name: chinook
+version: "1.0.0"
+config-version: 2
+profile: trino
+
+models:
+  chinook:
+    +materialized: view
+    # a column that is in the SQL but not declared would carry no tag, so nobody would hide it
+    +contract: {enforced: true}
+    +persist_docs: {relation: true, columns: true}
+    music:     {+schema: chinook_music}
+    sales:     {+schema: chinook_sales}
+    analytics: {+schema: chinook_analytics}

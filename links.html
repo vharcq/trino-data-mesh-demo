@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trino data mesh demo: links</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d9e0, #3a404b); --soft: light-dark(#5a6372, #a3acba); --link: light-dark(#0b57b0, #8ab8ff); }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 60rem; margin: 2.5rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .5rem; }
+  p { margin: .25rem 0; }
+  .soft { color: var(--soft); }
+  a { color: var(--link); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: .6rem .75rem .6rem 0; border-bottom: 1px solid var(--line); }
+  th { font-weight: 600; }
+  code { font: .9em ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+  .scroll { overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1>Trino data mesh demo</h1>
+<p class="soft">The services run on this PC only. Start them with <code>./demo.sh start</code>. The passwords are in <code>build/secrets.env</code>, under the names given here.</p>
+
+<h2>Open in the browser</h2>
+<div class="scroll"><table>
+<tr><th>Service</th><th>What for</th><th>Login</th></tr>
+<tr><td><a href="https://localhost:8443/ui/">Trino</a></td><td>The queries that ran, each person sees their own</td><td>A demo account, <code>USERS_PASSWORD</code></td></tr>
+<tr><td><a href="https://localhost:8444/admin/master/console/#/mesh">Keycloak admin</a></td><td>Accounts, clients and sessions of the realm <code>mesh</code></td><td><code>admin</code>, <code>KEYCLOAK_ADMIN_PASSWORD</code></td></tr>
+<tr><td><a href="https://localhost:8444/realms/mesh/account">Keycloak, my account</a></td><td>See who is logged in, and log out to become somebody else</td><td>A demo account, <code>USERS_PASSWORD</code></td></tr>
+</table></div>
+
+<h2>Connect with a program</h2>
+<div class="scroll"><table>
+<tr><th>Service</th><th>Address</th><th>Login</th></tr>
+<tr><td>PostgreSQL, raw data</td><td><code>jdbc:postgresql://localhost:5433/source</code></td><td><code>mesh</code>, <code>PG_PASSWORD</code></td></tr>
+<tr><td>PostgreSQL, Iceberg catalog</td><td><code>jdbc:postgresql://localhost:5433/iceberg</code></td><td><code>mesh</code>, <code>PG_PASSWORD</code></td></tr>
+<tr><td>Trino</td><td><code>jdbc:trino://localhost:8443/lake?SSL=true</code></td><td>A token of Keycloak</td></tr>
+<tr><td>MCP server, for Claude</td><td><code>https://localhost:8440/mcp</code></td><td>The page of Keycloak, opened by Claude</td></tr>
+</table></div>
+<p class="soft">PostgreSQL has no web page: use DBeaver, pgAdmin or any SQL client. Its data is raw, no access rule applies there.</p>
+
+<h2>Demo accounts</h2>
+<div class="scroll"><table>
+<tr><th>Login</th><th>Who</th><th>Sees</th></tr>
+<tr><td><code>buyer_blue</code></td><td>Buyer, Blue Note</td><td>All sales, the cost of Blue Note only</td></tr>
+<tr><td><code>buyer_red</code></td><td>Buyer, Motown</td><td>All sales, the cost of Motown only</td></tr>
+<tr><td><code>rep_alice</code></td><td>Sales representative</td><td>Two customers, no cost</td></tr>
+<tr><td><code>rep_ben</code></td><td>Sales representative</td><td>One customer, no cost</td></tr>
+<tr><td><code>analyst_bob</code></td><td>Analyst</td><td>Totals, no cost, no e-mail, no sales detail</td></tr>
+<tr><td><code>support_sarah</code></td><td>Customer support</td><td>E-mails in clear, no cost</td></tr>
+<tr><td><code>lead_dana</code></td><td>Analyst and customer support</td><td>E-mails in clear, no cost, no sales detail</td></tr>
+</table></div>
+</body>
+</html>
