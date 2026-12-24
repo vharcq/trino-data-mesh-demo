@@ -101,7 +101,32 @@ dbt adds what a software project expects:
 
 - **Tests** on every build: keys that are unique, values that are present, references that exist.
 - **Contracts**: a view whose columns or types are not the declared ones is not published.
-- **Descriptions and context**: what a view contains, how to count, what an empty value means. They are written once, in `dbt/models/**/_models.yml`, and the MCP server gives them to the assistant.
+- **Descriptions**: what each view and column contains, written once, in `dbt/models/**/_models.yml`, next to the contract.
+
+### The context for the assistant
+
+A description says what a column is. An assistant that writes queries also needs to know how to count, how to calculate, and what not to do. Each product writes it next to its view, under `ai_context`, in its `_models.yml` ([analytics](dbt/models/analytics/_models.yml), [music](dbt/models/music/_models.yml), [sales](dbt/models/sales/_models.yml)). For instance on `iv_sales`, shortened:
+
+```yaml
+config:
+  meta:
+    ai_context:
+      grain: "One row per invoice line. Count invoices with COUNT(DISTINCT invoice_id)."
+      business_rules: "Margin = quantity * (unit_price - cost_price)."
+      caveats: "A NULL cost_price means that the cost is masked for the current user, not that it is zero."
+      prefer_instead: "For the margin per record label over all customers, use agg_sales_by_label."
+```
+
+| Kind | Answers |
+|---|---|
+| `grain` | What is one row, and how to count without counting twice? |
+| `business_rules` | How does the house calculate this figure? |
+| `caveats` | What could be misread, or is missing? |
+| `prefer_instead` | When is another view the better choice? |
+
+`./demo.sh build` writes these texts, with the descriptions, to `build/context.json`, and the MCP server gives them to the assistant. Trino itself only receives the descriptions of the views and columns, so a SQL client connected to Trino does not show the `ai_context`.
+
+To change a text, edit the `_models.yml`, then run `./demo.sh build`. Never write a confidential value there: these texts are sent to the provider of the language model.
 
 ## Security
 
