@@ -138,6 +138,46 @@ A product says *"this column is a cost"*. The governance says *"a cost is masked
 
 `./demo.sh verify` checks all of this with the token of each account: 50 checks. They include attempts to get around the rules: guessing a cost with a filter, statistics, files and past versions of a table, a private copy, reading the queries of somebody else, claiming to be somebody else, using a token on the wrong service.
 
+### Where to find the rules
+
+New to Trino? Its web interface shows the queries that ran, not the rules. The rules are files:
+
+| What you look for | File |
+|---|---|
+| Who sees what: roles, users, policies. **Start here** | [`governance/policies.yml`](governance/policies.yml) |
+| Which column is sensitive | `_models.yml` of each product, for instance [analytics](dbt/models/analytics/_models.yml) |
+| Which labels a buyer manages, which customers a sales representative has | [`data/buyer_label.csv`](data/buyer_label.csv), [`data/salesrep_customer.csv`](data/salesrep_customer.csv) |
+| What Trino really applies | `build/rules.json` and `build/groups.txt`, written by `./demo.sh build`: read them, never edit them |
+
+### How to read a rule
+
+This is what `build/rules.json` holds for the sales representatives on the view `iv_sales`, shortened:
+
+```json
+{
+  "group": "roles_sales_rep",
+  "schema": "chinook_analytics",
+  "table": "iv_sales",
+  "privileges": ["SELECT"],
+  "filter": "(customer_id IN (SELECT customer_id FROM source.security.salesrep_customer WHERE username = current_user))",
+  "columns": [{"name": "cost_price", "mask": "CASE WHEN (false) THEN cost_price END"}]
+}
+```
+
+- **`filter` removes rows.** `current_user` is the person who asks, so they only get the rows of their own customers.
+- **`mask` empties a column.** The condition is always false here, so the cost is always empty. For a buyer it is `label_id IN (SELECT label_id FROM source.security.buyer_label WHERE username = current_user)`: the cost shows for their own labels only.
+- **`"privileges": []` refuses the view.** That is what the analysts get on `iv_sales`.
+
+### Change a rule
+
+Edit `governance/policies.yml`, then run `./demo.sh build`. To see the effect, ask the same question as two people:
+
+```bash
+python ask.py "What is our margin per label?" --as rep_alice buyer_blue
+```
+
+`./demo.sh verify` compares every answer with the expected one, so a rule changed on purpose makes some checks fail: update the expected answers in `verify.py`.
+
 ## Lessons worth keeping
 
 - **A calculated column can give a masked one away.** Revenue minus margin is the cost. The margin therefore carries the tag of the cost.
